@@ -16,18 +16,9 @@ pub use sourcemap_error::{SourceMapError, SourceMapErrorType};
 use std::borrow::Cow;
 use std::io;
 
-use rkyv::{
-    archived_root,
-    ser::{
-        serializers::{AlignedSerializer, AllocScratch, CompositeSerializer},
-        Serializer,
-    },
-    AlignedVec, Archive, Deserialize, Infallible, Serialize,
-};
-
 use vlq_utils::{is_mapping_separator, read_relative_vlq};
 
-#[derive(Archive, Serialize, Deserialize, Debug, Default, Clone)]
+#[derive(Debug, Default, Clone)]
 pub struct SourceMapInner {
     pub sources: Vec<String>,
     pub sources_content: Vec<String>,
@@ -337,29 +328,6 @@ impl SourceMap {
 
     pub fn get_sources_content(&self) -> &Vec<String> {
         &self.inner.sources_content
-    }
-
-    // Write the sourcemap instance to a buffer
-    pub fn to_buffer(&self, output: &mut AlignedVec) -> Result<(), SourceMapError> {
-        output.clear();
-        let mut serializer = CompositeSerializer::new(
-            AlignedSerializer::new(output),
-            AllocScratch::default(),
-            Infallible,
-        );
-        serializer.serialize_value(&self.inner)?;
-        Ok(())
-    }
-
-    // Create a sourcemap instance from a buffer
-    pub fn from_buffer(project_root: &str, buf: &[u8]) -> Result<SourceMap, SourceMapError> {
-        let archived = unsafe { archived_root::<SourceMapInner>(buf) };
-        // TODO: see if we can use the archived data directly rather than deserializing at all...
-        let inner = archived.deserialize(&mut Infallible)?;
-        Ok(SourceMap {
-            project_root: String::from(project_root),
-            inner,
-        })
     }
 
     pub fn add_sourcemap(
@@ -759,7 +727,7 @@ impl SourceMap {
     #[cfg(feature = "json")]
     pub fn to_data_url(&mut self, source_root: Option<&str>) -> Result<String, SourceMapError> {
         let buf = self.to_json(source_root)?;
-        let b64 = base64_simd::Base64::STANDARD.encode_to_boxed_str(buf.as_bytes());
+        let b64 = base64_simd::STANDARD.encode_to_string(buf.as_bytes());
         Ok(format!(
             "data:application/json;charset=utf-8;base64,{}",
             b64

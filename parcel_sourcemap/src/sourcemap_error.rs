@@ -1,4 +1,3 @@
-use rkyv::ser::serializers::{AllocScratchError, CompositeSerializerError};
 use std::{convert::Infallible, io};
 
 // Errors that can occur during processing/modifying source map
@@ -157,15 +156,6 @@ impl From<io::Error> for SourceMapError {
 impl From<Infallible> for SourceMapError {
     #[inline]
     fn from(_err: Infallible) -> SourceMapError {
-        SourceMapError::new(SourceMapErrorType::BufferError)
-    }
-}
-
-impl From<CompositeSerializerError<Infallible, AllocScratchError, Infallible>> for SourceMapError {
-    #[inline]
-    fn from(
-        _err: CompositeSerializerError<Infallible, AllocScratchError, Infallible>,
-    ) -> SourceMapError {
         SourceMapError::new(SourceMapErrorType::BufferError)
     }
 }
